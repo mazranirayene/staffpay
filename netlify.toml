@@ -1,0 +1,30 @@
+# Netlify settings for the StaffPay frontend (Angular)
+
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build"
+  publish = "dist/frontend/browser"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NG_CLI_ANALYTICS = "false"
+
+# Send API calls to the backend on Render
+[[redirects]]
+  from = "/api/*"
+  to = "https://staffpay.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+# Send uploaded photos and documents to the backend on Render
+[[redirects]]
+  from = "/uploads/*"
+  to = "https://staffpay.onrender.com/uploads/:splat"
+  status = 200
+  force = true
+
+# Angular is a single-page app: every other path opens index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
