@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build output
+frontend/dist/
+frontend/.angular/
+
+# Local secrets and data
+.env
+backend/.env
+backend/uploads/
+
+# Private files and tool folders
+notes.docx
+.freebuff/
+.cloud-attachments/
+
+# System files
+.DS_Store
+Thumbs.db
