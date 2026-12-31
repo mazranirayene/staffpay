@@ -3,7 +3,7 @@ const Employee = require('../models/Employee');
 const Document = require('../models/Document');
 const Attendance = require('../models/Attendance');
 const PaymentReport = require('../models/PaymentReport');
-const { uploadPhoto, uploadDocument, removeUpload } = require('../middleware/upload');
+const { uploadPhoto, uploadDocument, removeUpload, saveUpload, removeStoredFile } = require('../middleware/upload');
 const { toDateStr } = require('../utils/dates');
 
 function fullName(e) {
@@ -61,33 +61,41 @@ exports.getOne = async (req, res, next) => {
 };
 
 exports.create = async (req, res, next) => {
+  let saved = null;
   try {
     const { errors, data } = parseEmployeeBody(req.body);
     if (errors.length) {
-      if (req.file) removeUpload(`/uploads/photos/${req.file.filename}`);
+      if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
       return res.status(400).json({ message: errors[0], errors });
     }
-    const photo = req.file ? `/uploads/photos/${req.file.filename}` : '';
-    const employee = await Employee.create({ ...data, photo });
+    saved = await saveUpload(req.file, 'photo');
+    const employee = await Employee.create({
+      ...data,
+      photo: saved ? saved.file : '',
+      photoPublicId: saved ? saved.publicId : '',
+    });
+    saved = null; // the photo now belongs to the employee
     res.status(201).json({ employee: { ...employee.toObject(), fullName: fullName(employee) } });
   } catch (err) {
-    if (req.file) removeUpload(`/uploads/photos/${req.file.filename}`);
+    if (saved) await removeStoredFile(saved);
+    else if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
     next(err);
   }
 };
 
 exports.update = async (req, res, next) => {
+  let saved = null;
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Employee not found' });
     const employee = await Employee.findById(req.params.id);
     if (!employee) {
-      if (req.file) removeUpload(`/uploads/photos/${req.file.filename}`);
+      if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
       return res.status(404).json({ message: 'Employee not found' });
     }
 
     const { errors, data } = parseEmployeeBody(req.body);
     if (errors.length) {
-      if (req.file) removeUpload(`/uploads/photos/${req.file.filename}`);
+      if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
       return res.status(400).json({ message: errors[0], errors });
     }
 
@@ -99,16 +107,21 @@ exports.update = async (req, res, next) => {
 
     if (req.file) {
       const oldPhoto = employee.photo;
-      employee.photo = `/uploads/photos/${req.file.filename}`;
+      const oldPhotoPublicId = employee.photoPublicId;
+      saved = await saveUpload(req.file, 'photo');
+      employee.photo = saved.file;
+      employee.photoPublicId = saved.publicId;
       await employee.save();
-      removeUpload(oldPhoto);
+      saved = null; // the photo now belongs to the employee
+      await removeStoredFile({ file: oldPhoto, publicId: oldPhotoPublicId });
     } else {
       await employee.save();
     }
 
     res.json({ employee: { ...employee.toObject(), fullName: fullName(employee) } });
   } catch (err) {
-    if (req.file) removeUpload(`/uploads/photos/${req.file.filename}`);
+    if (saved) await removeStoredFile(saved);
+    else if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
     next(err);
   }
 };
@@ -120,8 +133,8 @@ exports.remove = async (req, res, next) => {
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
 
     const documents = await Document.find({ employee: employee._id }).lean();
-    documents.forEach((d) => removeUpload(d.file));
-    if (employee.photo) removeUpload(employee.photo);
+    await Promise.all(documents.map((d) => removeStoredFile({ file: d.file, publicId: d.publicId })));
+    if (employee.photo) await removeStoredFile({ file: employee.photo, publicId: employee.photoPublicId });
 
     await Promise.all([
       Document.deleteMany({ employee: employee._id }),
@@ -147,11 +160,12 @@ exports.listDocuments = async (req, res, next) => {
 };
 
 exports.addDocument = async (req, res, next) => {
+  let saved = null;
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Employee not found' });
     const employee = await Employee.findById(req.params.id);
     if (!employee) {
-      if (req.file) removeUpload(`/uploads/documents/${req.file.filename}`);
+      if (req.file && req.file.filename) removeUpload(`/uploads/documents/${req.file.filename}`);
       return res.status(404).json({ message: 'Employee not found' });
     }
     if (!req.file) return res.status(400).json({ message: 'A file is required' });
@@ -159,7 +173,7 @@ exports.addDocument = async (req, res, next) => {
     const type = String(req.body.type || '');
     const allowed = Document.DOCUMENT_TYPES || ['contract', 'passport', 'residence_card'];
     if (!allowed.includes(type)) {
-      removeUpload(`/uploads/documents/${req.file.filename}`);
+      if (req.file.filename) removeUpload(`/uploads/documents/${req.file.filename}`);
       return res.status(400).json({ message: 'Invalid document type' });
     }
 
@@ -172,17 +186,21 @@ exports.addDocument = async (req, res, next) => {
       // keep original name
     }
 
+    saved = await saveUpload(req.file, 'document');
     const doc = await Document.create({
       employee: employee._id,
       type,
       originalName,
-      file: `/uploads/documents/${req.file.filename}`,
+      file: saved.file,
+      publicId: saved.publicId,
       mimeType: req.file.mimetype,
       size: req.file.size,
     });
+    saved = null; // the file now belongs to the document
     res.status(201).json(doc);
   } catch (err) {
-    if (req.file) removeUpload(`/uploads/documents/${req.file.filename}`);
+    if (saved) await removeStoredFile(saved);
+    else if (req.file && req.file.filename) removeUpload(`/uploads/documents/${req.file.filename}`);
     next(err);
   }
 };
@@ -195,7 +213,7 @@ exports.deleteDocument = async (req, res, next) => {
     }
     const doc = await Document.findOne({ _id: docId, employee: id });
     if (!doc) return res.status(404).json({ message: 'Document not found' });
-    removeUpload(doc.file);
+    await removeStoredFile({ file: doc.file, publicId: doc.publicId });
     await Document.deleteOne({ _id: doc._id });
     res.json({ message: 'Document deleted', id: doc._id });
   } catch (err) {

@@ -8,6 +8,7 @@ const employeeSchema = new mongoose.Schema(
     phone: { type: String, default: '', trim: true },
     email: { type: String, default: '', lowercase: true, trim: true },
     photo: { type: String, default: '' },
+    photoPublicId: { type: String, default: '' },
   },
   { timestamps: true }
 );

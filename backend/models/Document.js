@@ -8,6 +8,7 @@ const documentSchema = new mongoose.Schema(
     type: { type: String, enum: DOCUMENT_TYPES, required: true },
     originalName: { type: String, required: true },
     file: { type: String, required: true },
+    publicId: { type: String, default: '' },
     mimeType: { type: String, default: '' },
     size: { type: Number, default: 0 },
   },
