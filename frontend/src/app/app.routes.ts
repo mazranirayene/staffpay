@@ -48,6 +48,11 @@ export const routes: Routes = [
         title: 'StaffPay — Report',
         loadComponent: () => import('./features/report-detail/report-detail').then((m) => m.ReportDetail),
       },
+      {
+        path: 'settings',
+        title: 'StaffPay — Settings',
+        loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

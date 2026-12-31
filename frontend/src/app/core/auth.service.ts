@@ -12,6 +12,12 @@ interface LoginResponse {
   user: User;
 }
 
+export interface AccountUpdate {
+  email?: string;
+  currentPassword: string;
+  newPassword?: string;
+}
+
 function readUser(): User | null {
   try {
     const raw = localStorage.getItem(USER_KEY);
@@ -40,6 +46,20 @@ export class AuthService {
 
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/login', { email, password }).pipe(
+      tap((res) => {
+        try {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+        } catch {
+          // ignore storage errors
+        }
+        this._user.set(res.user);
+      })
+    );
+  }
+
+  updateAccount(payload: AccountUpdate): Observable<LoginResponse> {
+    return this.http.put<LoginResponse>('/api/auth/account', payload).pipe(
       tap((res) => {
         try {
           localStorage.setItem(TOKEN_KEY, res.token);

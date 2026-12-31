@@ -6,5 +6,6 @@ const router = express.Router();
 
 router.post('/login', ctrl.login);
 router.get('/me', auth, ctrl.me);
+router.put('/account', auth, ctrl.updateAccount);
 
 module.exports = router;
