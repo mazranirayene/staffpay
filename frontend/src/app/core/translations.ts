@@ -287,6 +287,8 @@ const fr = {
     deleted: 'Travail supprimé',
     deleteTitle: 'Supprimer le travail',
     deleteMessage: 'Le travail « {name} » sera supprimé définitivement.',
+    langHint: 'Écris le nom dans une langue : les deux autres se traduisent automatiquement. Tu peux corriger chaque langue.',
+    translating: 'Traduction en cours…',
   },
   settings: {
     title: 'Paramètres',
@@ -610,6 +612,8 @@ const en: Dict = {
     deleted: 'Job deleted',
     deleteTitle: 'Delete job',
     deleteMessage: 'The job “{name}” will be permanently deleted.',
+    langHint: 'Type the name in one language: the two others are translated automatically. You can correct each language.',
+    translating: 'Translating…',
   },
   settings: {
     title: 'Settings',
@@ -931,6 +935,8 @@ const ro: Dict = {
     deleted: 'Meserie ștearsă',
     deleteTitle: 'Șterge meseria',
     deleteMessage: 'Meseria „{name}” va fi ștearsă definitiv.',
+    langHint: 'Scrie numele într-o limbă: celelalte două se traduc automat. Poți corecta fiecare limbă.',
+    translating: 'Se traduce…',
   },
   settings: {
     title: 'Setări',

@@ -22,6 +22,7 @@ import {
 } from '@lucide/angular';
 import { Report } from '../../core/models';
 import { ReportService } from '../../core/report.service';
+import { JobService } from '../../core/job.service';
 import { I18nService } from '../../core/i18n.service';
 import { ToastService } from '../../core/toast.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -135,7 +136,7 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
           <span class="info-icon"><svg lucideBriefcase [size]="18"></svg></span>
           <div>
             <em>{{ t().report.job }}</em>
-            <strong>{{ r.job || r.employeeInfo?.job || '—' }}</strong>
+            <strong>{{ jobLabel(r.job || r.employeeInfo?.job) || '—' }}</strong>
           </div>
         </div>
         <div class="card info-card">
@@ -584,6 +585,7 @@ export class ReportDetail implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly reportService = inject(ReportService);
+  protected readonly jobService = inject(JobService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -610,6 +612,8 @@ export class ReportDetail implements OnInit {
   private readonly id = this.route.snapshot.paramMap.get('id') || '';
 
   ngOnInit(): void {
+    // Loads the job names so the job card follows the interface language.
+    this.jobService.list().subscribe({ next: () => {}, error: () => {} });
     if (!this.id) {
       this.loading.set(false);
       this.notFound.set(true);
@@ -625,6 +629,10 @@ export class ReportDetail implements OnInit {
         this.notFound.set(true);
       },
     });
+  }
+
+  protected jobLabel(name: string | null | undefined): string {
+    return this.jobService.label(name, this.i18n.lang());
   }
 
   protected weekday(dateStr: string): string {

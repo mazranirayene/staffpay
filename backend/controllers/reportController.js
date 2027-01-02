@@ -4,6 +4,7 @@ const PaymentReport = require('../models/PaymentReport');
 const { computeReportData, generateReport, validatePeriod } = require('../utils/reports');
 const { isValidDateStr } = require('../utils/dates');
 const { generatePdf } = require('../utils/pdf');
+const Job = require('../models/Job');
 
 // GET /api/employees/:id/reports?from=&to=&page=&limit=
 exports.listByEmployee = async (req, res, next) => {
@@ -198,9 +199,17 @@ exports.pdf = async (req, res, next) => {
     const safeName = `${report.employeeName || 'employee'}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'employee';
     const filename = `util-building-2006-report-${safeName}-${report.startDate}_${report.endDate}.pdf`;
 
+    // Job name in the report language, when the job still exists in the job list.
+    let jobLabel = report.job || '';
+    if (report.job) {
+      const job = await Job.findOne({ name: report.job }).lean();
+      const tr = job && job.translations;
+      if (tr && tr[lang]) jobLabel = tr[lang];
+    }
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    generatePdf(report, lang, res);
+    generatePdf({ ...report, jobLabel }, lang, res);
   } catch (err) {
     next(err);
   }

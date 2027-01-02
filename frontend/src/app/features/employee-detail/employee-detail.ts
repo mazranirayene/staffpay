@@ -26,6 +26,7 @@ import {
 } from '@lucide/angular';
 import { DocType, Employee, EmployeeDocument, Report } from '../../core/models';
 import { EmployeeService } from '../../core/employee.service';
+import { JobService } from '../../core/job.service';
 import { ReportService } from '../../core/report.service';
 import { I18nService } from '../../core/i18n.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -101,7 +102,7 @@ const PAGE_SIZE = 5;
             @if (emp.job) {
               <span class="badge b-auto">
                 <svg lucideBriefcase></svg>
-                {{ emp.job }}
+                {{ jobLabel(emp.job) }}
               </span>
             }
             <span class="badge b-auto">
@@ -693,6 +694,7 @@ export class EmployeeDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly employeeService = inject(EmployeeService);
+  protected readonly jobService = inject(JobService);
   private readonly reportService = inject(ReportService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
@@ -734,6 +736,8 @@ export class EmployeeDetail implements OnInit {
   protected readonly filterError = signal('');
 
   ngOnInit(): void {
+    // Loads the job names so the job badge follows the interface language.
+    this.jobService.list().subscribe({ next: () => {}, error: () => {} });
     if (!this.id) {
       this.loading.set(false);
       this.notFound.set(true);
@@ -741,6 +745,10 @@ export class EmployeeDetail implements OnInit {
     }
     this.loadEmployee();
     this.loadReports();
+  }
+
+  protected jobLabel(name: string | null | undefined): string {
+    return this.jobService.label(name, this.i18n.lang());
   }
 
   protected fmtDateTime(iso: string | null | undefined): string {

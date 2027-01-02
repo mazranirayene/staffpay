@@ -5,7 +5,7 @@ const cors = require('cors');
 const cron = require('node-cron');
 
 const connectDB = require('./config/db');
-const { ensureAdmin, ensureJobs } = require('./utils/seed');
+const { ensureAdmin, ensureJobs, ensureJobTranslations } = require('./utils/seed');
 const { runAutoReports } = require('./utils/reports');
 const { uploadsDir } = require('./middleware/upload');
 
@@ -50,6 +50,7 @@ async function start() {
     await connectDB();
     await ensureAdmin();
     await ensureJobs();
+    await ensureJobTranslations();
 
     // Hosting platforms (Render, etc.) need the server on 0.0.0.0. Localhost still works.
     app.listen(PORT, '0.0.0.0', () => {

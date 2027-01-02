@@ -187,7 +187,7 @@ const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
                 >
                   <option value="">{{ t().employee.jobPlaceholder }}</option>
                   @for (j of jobs(); track j._id) {
-                    <option [value]="j.name">{{ j.name }}</option>
+                    <option [value]="j.name">{{ jobLabel(j) }}</option>
                   }
                 </select>
                 @if (form.controls.job.touched && form.controls.job.invalid) {
@@ -424,6 +424,10 @@ export class EmployeeForm implements OnInit {
       this.id.set(id);
       this.loadEmployee(id);
     }
+  }
+
+  protected jobLabel(job: Job): string {
+    return this.jobService.labelOf(job, this.i18n.lang());
   }
 
   private loadJobs(): void {

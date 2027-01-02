@@ -357,7 +357,7 @@ function generatePdf(report, lang, stream) {
     .fillColor(C.ink)
     .text(report.employeeName || '-', leftColX, infoTop, { width: nameMaxW, lineBreak: false, ellipsis: true });
   let leftEnd = infoTop + 19;
-  const jobText = report.job || empInfo.job || '';
+  const jobText = report.jobLabel || report.job || empInfo.job || '';
   if (jobText) {
     doc
       .font(F.r)

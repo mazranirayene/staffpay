@@ -8,9 +8,16 @@ export interface User {
   name: string;
 }
 
+export interface JobTranslations {
+  fr: string;
+  en: string;
+  ro: string;
+}
+
 export interface Job {
   _id: string;
   name: string;
+  translations?: JobTranslations;
   order?: number;
 }
 
