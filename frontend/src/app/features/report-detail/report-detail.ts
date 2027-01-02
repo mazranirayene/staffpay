@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
+  LucideBriefcase,
   LucideCalendar,
   LucideCalendarDays,
   LucideCheck,
@@ -33,6 +34,7 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
     ReactiveFormsModule,
     RouterLink,
     LucideArrowLeft,
+    LucideBriefcase,
     LucideCalendar,
     LucideCalendarDays,
     LucideCheck,
@@ -117,6 +119,13 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
           <div>
             <em>{{ t().report.generatedOn }}</em>
             <strong>{{ fmtDateTime(r.generatedAt) }}</strong>
+          </div>
+        </div>
+        <div class="card info-card">
+          <span class="info-icon"><svg lucideBriefcase [size]="18"></svg></span>
+          <div>
+            <em>{{ t().report.job }}</em>
+            <strong>{{ r.job || r.employeeInfo?.job || '—' }}</strong>
           </div>
         </div>
         <div class="card info-card">

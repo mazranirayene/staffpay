@@ -5,7 +5,7 @@ const cors = require('cors');
 const cron = require('node-cron');
 
 const connectDB = require('./config/db');
-const { ensureAdmin } = require('./utils/seed');
+const { ensureAdmin, ensureJobs } = require('./utils/seed');
 const { runAutoReports } = require('./utils/reports');
 const { uploadsDir } = require('./middleware/upload');
 
@@ -23,6 +23,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/employees', require('./routes/employees'));
 app.use('/api/attendance', require('./routes/attendance'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/jobs', require('./routes/jobs'));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', name: 'StaffPay API' }));
 
@@ -48,6 +49,7 @@ async function start() {
   try {
     await connectDB();
     await ensureAdmin();
+    await ensureJobs();
 
     // Hosting platforms (Render, etc.) need the server on 0.0.0.0. Localhost still works.
     app.listen(PORT, '0.0.0.0', () => {

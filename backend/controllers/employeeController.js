@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Employee = require('../models/Employee');
+const Job = require('../models/Job');
 const Document = require('../models/Document');
 const Attendance = require('../models/Attendance');
 const PaymentReport = require('../models/PaymentReport');
@@ -16,17 +17,25 @@ function parseEmployeeBody(body) {
   const lastName = String(body.lastName || '').trim();
   const phone = String(body.phone || '').trim();
   const email = String(body.email || '').trim().toLowerCase();
+  const job = String(body.job || '').trim();
   const dailySalaryRaw = body.dailySalary;
   const dailySalary = Number(dailySalaryRaw);
 
   if (!firstName) errors.push('First name is required');
   if (!lastName) errors.push('Last name is required');
+  if (!job) errors.push('Job is required');
   if (dailySalaryRaw === undefined || dailySalaryRaw === '' || !Number.isFinite(dailySalary) || dailySalary < 0) {
     errors.push('Daily salary must be a valid positive number');
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Email is invalid');
 
-  return { errors, data: { firstName, lastName, dailySalary, phone, email } };
+  return { errors, data: { firstName, lastName, job, dailySalary, phone, email } };
+}
+
+// The job must be one of the jobs managed in the platform.
+async function jobExists(job) {
+  if (!job) return false;
+  return Boolean(await Job.exists({ name: job }));
 }
 
 exports.list = async (req, res, next) => {
@@ -68,6 +77,10 @@ exports.create = async (req, res, next) => {
       if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
       return res.status(400).json({ message: errors[0], errors });
     }
+    if (!(await jobExists(data.job))) {
+      if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
+      return res.status(400).json({ message: 'Job does not exist', code: 'INVALID_JOB' });
+    }
     saved = await saveUpload(req.file, 'photo');
     const employee = await Employee.create({
       ...data,
@@ -98,9 +111,14 @@ exports.update = async (req, res, next) => {
       if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
       return res.status(400).json({ message: errors[0], errors });
     }
+    if (!(await jobExists(data.job))) {
+      if (req.file && req.file.filename) removeUpload(`/uploads/photos/${req.file.filename}`);
+      return res.status(400).json({ message: 'Job does not exist', code: 'INVALID_JOB' });
+    }
 
     employee.firstName = data.firstName;
     employee.lastName = data.lastName;
+    employee.job = data.job;
     employee.dailySalary = data.dailySalary;
     employee.phone = data.phone;
     employee.email = data.email;

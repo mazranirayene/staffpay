@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
+  LucideBriefcase,
   LucideCalendarCheck,
   LucideChevronDown,
   LucideFileText,
@@ -23,6 +24,7 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
     RouterLinkActive,
     LanguageSwitcher,
     ThemeToggle,
+    LucideBriefcase,
     LucideCalendarCheck,
     LucideChevronDown,
     LucideFileText,
@@ -84,6 +86,10 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
             </button>
             @if (userMenu()) {
               <div class="user-menu" role="menu">
+                <a routerLink="/jobs" role="menuitem" (click)="closeUserMenu()">
+                  <svg lucideBriefcase [size]="16"></svg>
+                  <span>{{ t().nav.jobs }}</span>
+                </a>
                 <a routerLink="/settings" role="menuitem" (click)="closeUserMenu()">
                   <svg lucideSettings [size]="16"></svg>
                   <span>{{ t().nav.settings }}</span>

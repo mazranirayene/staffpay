@@ -14,6 +14,7 @@ const LABELS = {
     title: 'Rapport de paiement',
     generatedOn: 'Généré le',
     employee: 'Employé',
+    job: 'Travail',
     period: 'Période',
     type: 'Type',
     auto: 'Automatique',
@@ -44,6 +45,7 @@ const LABELS = {
     title: 'Payment report',
     generatedOn: 'Generated on',
     employee: 'Employee',
+    job: 'Job',
     period: 'Period',
     type: 'Type',
     auto: 'Automatic',
@@ -74,6 +76,7 @@ const LABELS = {
     title: 'Raport de plată',
     generatedOn: 'Generat la',
     employee: 'Angajat',
+    job: 'Meserie',
     period: 'Perioadă',
     type: 'Tip',
     auto: 'Automat',
@@ -337,6 +340,15 @@ function generatePdf(report, lang, stream) {
     .fillColor(C.ink)
     .text(report.employeeName || '-', leftColX, infoTop, { width: nameMaxW, lineBreak: false, ellipsis: true });
   let leftEnd = infoTop + 16;
+  const jobText = report.job || empInfo.job || '';
+  if (jobText) {
+    doc
+      .font(F.r)
+      .fontSize(8.4)
+      .fillColor(C.muted)
+      .text(`${L.job}: ${jobText}`, leftColX, leftEnd, { width: nameMaxW, lineBreak: false, ellipsis: true });
+    leftEnd += 12;
+  }
   if (empInfo.phone) {
     doc
       .font(F.r)

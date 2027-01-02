@@ -78,7 +78,7 @@ async function loadReport(id) {
   if (!mongoose.isValidObjectId(id)) return null;
   const report = await PaymentReport.findById(id).lean();
   if (!report) return null;
-  const employee = await Employee.findById(report.employee).select('firstName lastName photo phone email dailySalary').lean();
+  const employee = await Employee.findById(report.employee).select('firstName lastName job photo phone email dailySalary').lean();
   return { ...report, employeeInfo: employee || null };
 }
 
@@ -136,6 +136,7 @@ exports.update = async (req, res, next) => {
       startDate,
       endDate,
       employeeName: `${employee.firstName} ${employee.lastName}`,
+      job: employee.job || '',
       ...data,
       generatedAt: new Date(),
     });

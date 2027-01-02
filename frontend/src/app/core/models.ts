@@ -8,11 +8,18 @@ export interface User {
   name: string;
 }
 
+export interface Job {
+  _id: string;
+  name: string;
+  order?: number;
+}
+
 export interface Employee {
   _id: string;
   firstName: string;
   lastName: string;
   fullName?: string;
+  job?: string;
   dailySalary: number;
   phone: string;
   email: string;
@@ -43,6 +50,7 @@ export interface AttendanceEmployee {
   firstName: string;
   lastName: string;
   fullName: string;
+  job?: string;
   dailySalary: number;
   photo: string;
 }
@@ -65,6 +73,7 @@ export interface ReportDay {
 export interface ReportEmployeeInfo {
   firstName: string;
   lastName: string;
+  job?: string;
   photo?: string;
   phone?: string;
   email?: string;
@@ -75,6 +84,7 @@ export interface Report {
   _id: string;
   employee: string;
   employeeName: string;
+  job?: string;
   startDate: string;
   endDate: string;
   days: ReportDay[];

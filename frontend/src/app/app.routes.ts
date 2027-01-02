@@ -49,6 +49,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/report-detail/report-detail').then((m) => m.ReportDetail),
       },
       {
+        path: 'jobs',
+        title: 'StaffPay — Jobs',
+        loadComponent: () => import('./features/jobs/jobs').then((m) => m.JobsPage),
+      },
+      {
         path: 'settings',
         title: 'StaffPay — Settings',
         loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),

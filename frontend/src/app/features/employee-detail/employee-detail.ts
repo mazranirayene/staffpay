@@ -3,6 +3,7 @@ import { CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
+  LucideBriefcase,
   LucideCalendar,
   LucideCalendarDays,
   LucideChevronLeft,
@@ -42,6 +43,7 @@ const PAGE_SIZE = 5;
     CurrencyPipe,
     RouterLink,
     LucideArrowLeft,
+    LucideBriefcase,
     LucideCalendar,
     LucideCalendarDays,
     LucideChevronLeft,
@@ -94,6 +96,12 @@ const PAGE_SIZE = 5;
         <div class="profile-main">
           <h1>{{ emp.firstName }} {{ emp.lastName }}</h1>
           <div class="profile-tags">
+            @if (emp.job) {
+              <span class="badge b-auto">
+                <svg lucideBriefcase></svg>
+                {{ emp.job }}
+              </span>
+            }
             <span class="badge b-auto">
               <svg lucideWallet></svg>
               {{ emp.dailySalary | currency: 'RON' : 'symbol' : '1.2-2' : 'ro-RO' }} {{ t().common.perDay }}

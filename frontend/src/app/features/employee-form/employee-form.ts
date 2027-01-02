@@ -10,6 +10,8 @@ import {
   LucideUserPlus,
 } from '@lucide/angular';
 import { EmployeeService } from '../../core/employee.service';
+import { JobService } from '../../core/job.service';
+import { Job } from '../../core/models';
 import { I18nService } from '../../core/i18n.service';
 import { ToastService } from '../../core/toast.service';
 import { getErrorMessage } from '../../core/http-error';
@@ -172,20 +174,45 @@ const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
               </div>
             </div>
 
-            <div class="field">
-              <label class="label" for="email"> {{ t().employee.email }} <span class="opt">({{ t().common.optional }})</span> </label>
-              <input
-                id="email"
-                class="input"
-                [class.invalid]="form.controls.email.touched && form.controls.email.invalid"
-                type="email"
-                formControlName="email"
-                [placeholder]="t().employee.emailPlaceholder"
-                autocomplete="off"
-              />
-              @if (form.controls.email.touched && form.controls.email.invalid) {
-                <p class="error-text">{{ t().employee.emailInvalid }}</p>
-              }
+            <div class="form-row">
+              <div class="field">
+                <label class="label" for="job">
+                  {{ t().employee.job }}<span class="req">*</span>
+                </label>
+                <select
+                  id="job"
+                  class="select"
+                  [class.invalid]="form.controls.job.touched && form.controls.job.invalid"
+                  formControlName="job"
+                >
+                  <option value="">{{ t().employee.jobPlaceholder }}</option>
+                  @for (j of jobs(); track j._id) {
+                    <option [value]="j.name">{{ j.name }}</option>
+                  }
+                </select>
+                @if (form.controls.job.touched && form.controls.job.invalid) {
+                  <p class="error-text">{{ t().employee.jobRequired }}</p>
+                }
+                @if (!jobsLoading() && jobs().length === 0) {
+                  <p class="hint">{{ t().employee.noJobs }}</p>
+                }
+              </div>
+
+              <div class="field">
+                <label class="label" for="email"> {{ t().employee.email }} <span class="opt">({{ t().common.optional }})</span> </label>
+                <input
+                  id="email"
+                  class="input"
+                  [class.invalid]="form.controls.email.touched && form.controls.email.invalid"
+                  type="email"
+                  formControlName="email"
+                  [placeholder]="t().employee.emailPlaceholder"
+                  autocomplete="off"
+                />
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                  <p class="error-text">{{ t().employee.emailInvalid }}</p>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -357,6 +384,7 @@ export class EmployeeForm implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly employeeService = inject(EmployeeService);
+  private readonly jobService = inject(JobService);
   private readonly toast = inject(ToastService);
 
   protected readonly i18n = inject(I18nService);
@@ -369,6 +397,8 @@ export class EmployeeForm implements OnInit {
   protected readonly loadError = signal('');
   protected readonly photoPreview = signal<string | null>(null);
   protected readonly dragOver = signal(false);
+  protected readonly jobs = signal<Job[]>([]);
+  protected readonly jobsLoading = signal(true);
 
   private photoFile: File | null = null;
   private previewUrl: string | null = null;
@@ -376,6 +406,7 @@ export class EmployeeForm implements OnInit {
   protected readonly form = this.fb.group({
     firstName: ['', [Validators.required]],
     lastName: ['', [Validators.required]],
+    job: ['', [Validators.required]],
     dailySalary: [null as number | null, [Validators.required, Validators.min(0)]],
     phone: [''],
     email: ['', [Validators.email]],
@@ -387,11 +418,25 @@ export class EmployeeForm implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadJobs();
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.id.set(id);
       this.loadEmployee(id);
     }
+  }
+
+  private loadJobs(): void {
+    this.jobsLoading.set(true);
+    this.jobService.list().subscribe({
+      next: (list) => {
+        this.jobs.set(list);
+        this.jobsLoading.set(false);
+      },
+      error: () => {
+        this.jobsLoading.set(false);
+      },
+    });
   }
 
   private loadEmployee(id: string): void {
@@ -402,6 +447,7 @@ export class EmployeeForm implements OnInit {
         this.form.patchValue({
           firstName: employee.firstName,
           lastName: employee.lastName,
+          job: employee.job || '',
           dailySalary: employee.dailySalary,
           phone: employee.phone || '',
           email: employee.email || '',
@@ -477,6 +523,7 @@ export class EmployeeForm implements OnInit {
     const fd = new FormData();
     fd.append('firstName', (v.firstName || '').trim());
     fd.append('lastName', (v.lastName || '').trim());
+    fd.append('job', (v.job || '').trim());
     fd.append('dailySalary', String(v.dailySalary));
     fd.append('phone', (v.phone || '').trim());
     fd.append('email', (v.email || '').trim());

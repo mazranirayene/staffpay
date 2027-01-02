@@ -56,6 +56,7 @@ async function generateReport(employee, startDate, endDate, type = 'auto') {
   const report = await PaymentReport.create({
     employee: employee._id,
     employeeName: `${employee.firstName} ${employee.lastName}`,
+    job: employee.job || '',
     startDate,
     endDate,
     ...data,

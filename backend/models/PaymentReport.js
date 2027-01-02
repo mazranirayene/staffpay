@@ -12,6 +12,7 @@ const reportSchema = new mongoose.Schema(
   {
     employee: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true, index: true },
     employeeName: { type: String, default: '' },
+    job: { type: String, default: '' },
     startDate: { type: String, required: true },
     endDate: { type: String, required: true },
     days: { type: [daySchema], default: [] },
