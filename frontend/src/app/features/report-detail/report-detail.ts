@@ -317,7 +317,7 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
 
       .info-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
         gap: 12px;
         margin-bottom: 22px;
       }
@@ -358,9 +358,7 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
       .info-card strong {
         font-size: 14.5px;
         font-weight: 700;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
       }
 
       .section-title {
