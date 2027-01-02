@@ -15,6 +15,7 @@ import {
   LucideDownload,
   LucideFileText,
   LucideLoaderCircle,
+  LucideRefreshCw,
   LucideThermometer,
   LucideTrash2,
   LucideUser,
@@ -45,6 +46,7 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
     LucideDownload,
     LucideFileText,
     LucideLoaderCircle,
+    LucideRefreshCw,
     LucideThermometer,
     LucideTrash2,
     LucideUser,
@@ -76,6 +78,14 @@ import { formatDate, formatDateTime, weekdayName } from '../../core/format';
           <p>{{ r.employeeName }} · {{ formatDate(r.startDate) }} – {{ formatDate(r.endDate) }}</p>
         </div>
         <div class="page-actions">
+          <button type="button" class="btn btn-secondary" (click)="refreshReport(r)" [disabled]="refreshing()">
+            @if (refreshing()) {
+              <svg class="spin" lucideLoaderCircle [size]="16"></svg>
+            } @else {
+              <svg lucideRefreshCw [size]="16"></svg>
+            }
+            <span>{{ refreshing() ? t().report.refreshing : t().report.refresh }}</span>
+          </button>
           <button type="button" class="btn btn-secondary" (click)="openEdit(r)">
             <svg lucideCalendarDays [size]="16"></svg>
             <span>{{ t().report.editPeriod }}</span>
@@ -588,6 +598,7 @@ export class ReportDetail implements OnInit {
   protected readonly notFound = signal(false);
   protected readonly exporting = signal(false);
   protected readonly deleting = signal(false);
+  protected readonly refreshing = signal(false);
   protected readonly editOpen = signal(false);
   protected readonly editError = signal('');
   protected readonly saving = signal(false);
@@ -675,6 +686,22 @@ export class ReportDetail implements OnInit {
         } else {
           this.editError.set(getErrorMessage(err, this.t().report.editError));
         }
+      },
+    });
+  }
+
+  protected refreshReport(r: Report): void {
+    if (this.refreshing()) return;
+    this.refreshing.set(true);
+    this.reportService.refresh(r._id).subscribe({
+      next: (updated) => {
+        this.refreshing.set(false);
+        this.report.set(updated);
+        this.toast.success(this.t().report.refreshed);
+      },
+      error: (err: unknown) => {
+        this.refreshing.set(false);
+        this.toast.error(getErrorMessage(err, this.t().report.refreshError));
       },
     });
   }

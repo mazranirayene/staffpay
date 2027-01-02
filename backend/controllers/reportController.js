@@ -148,6 +148,33 @@ exports.update = async (req, res, next) => {
   }
 };
 
+// POST /api/reports/:id/refresh
+// Recalculates the report with the current attendance data of its period.
+exports.refresh = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ message: 'Report not found' });
+    const report = await PaymentReport.findById(id);
+    if (!report) return res.status(404).json({ message: 'Report not found' });
+
+    const employee = await Employee.findById(report.employee).lean();
+    if (!employee) return res.status(404).json({ message: 'Employee not found' });
+
+    const data = await computeReportData(employee, report.startDate, report.endDate);
+    report.set({
+      employeeName: `${employee.firstName} ${employee.lastName}`,
+      job: employee.job || '',
+      ...data,
+      generatedAt: new Date(),
+    });
+    await report.save();
+
+    res.json(await loadReport(id));
+  } catch (err) {
+    next(err);
+  }
+};
+
 // DELETE /api/reports/:id
 exports.remove = async (req, res, next) => {
   try {

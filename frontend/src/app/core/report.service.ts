@@ -39,6 +39,10 @@ export class ReportService {
     return this.http.put<Report>(`${this.base}/reports/${id}`, { startDate, endDate });
   }
 
+  refresh(id: string): Observable<Report> {
+    return this.http.post<Report>(`${this.base}/reports/${id}/refresh`, {});
+  }
+
   remove(id: string): Observable<{ message: string; id: string }> {
     return this.http.delete<{ message: string; id: string }>(`${this.base}/reports/${id}`);
   }
