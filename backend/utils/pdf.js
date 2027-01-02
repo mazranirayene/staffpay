@@ -401,14 +401,7 @@ function generatePdf(report, lang, stream) {
 
   const days = report.days || [];
   const count = days.length;
-  // 1 column up to 15 days, 2 columns up to 32 days, 3 columns above
-  const cols = count <= 15 ? 1 : count <= 32 ? 2 : 3;
-  const compact = cols > 1;
-  const dense = cols === 3;
-  const rowsPerCol = Math.max(1, Math.ceil(count / cols));
-  const colGap = compact ? 14 : 0;
-  const colW = (contentW - colGap * (cols - 1)) / cols;
-  const headH = compact ? 17 : 20;
+  const headH = 20;
 
   // Bottom area: note on the left, summary lines + TOTAL pill + signature on the right
   const sumLineH = 14;
@@ -422,7 +415,12 @@ function generatePdf(report, lang, stream) {
 
   const rowsTop = y + headH + 4;
   const rowsAvail = Math.max(24, tableBottom - rowsTop);
-  const rowH = Math.max(6, Math.min(compact ? 20 : 32, Math.floor(rowsAvail / rowsPerCol)));
+  // One single table: every day is a row. Rows shrink so all days stay on the same page.
+  const rowH = count > 0 ? Math.max(4, Math.min(32, Math.floor(rowsAvail / count))) : 0;
+  const fsDate = Math.min(9, Math.max(5.2, rowH * 0.62));
+  const fsDay = Math.min(9, Math.max(5.2, rowH * 0.6));
+  const fsStatus = Math.min(8.6, Math.max(5, rowH * 0.56));
+  const dotR = Math.min(2.4, Math.max(1.2, rowH * 0.18));
 
   const colDate = M + 16;
   const colDay = M + 120;
@@ -436,90 +434,39 @@ function generatePdf(report, lang, stream) {
     none: { label: L.none, color: C.slate },
   };
 
-  if (!compact) {
-    // ---- Single column (15 days or less): date, weekday, status, amount ----
-    const headGrad = doc.linearGradient(M, 0, M + contentW, 0).stop(0, C.orange).stop(1, C.amber);
-    doc.roundedRect(M, y, contentW, headH, headH / 2).fill(headGrad);
-    const hy = y + (headH - 8.7) / 2;
-    doc.font(F.b).fontSize(7.6).fillColor('#ffffff');
-    doc.text(L.date.toUpperCase(), colDate, hy, { lineBreak: false, characterSpacing: 0.6 });
-    doc.text(L.day.toUpperCase(), colDay, hy, { lineBreak: false, characterSpacing: 0.6 });
-    doc.text(L.status.toUpperCase(), colStatus, hy, { lineBreak: false, characterSpacing: 0.6 });
-    doc.text(L.amount.toUpperCase(), amountX, hy, { width: 110, align: 'right', lineBreak: false, characterSpacing: 0.6 });
+  // ---- Table header: date, weekday, status, amount (rounded gradient bar) ----
+  const headGrad = doc.linearGradient(M, 0, M + contentW, 0).stop(0, C.orange).stop(1, C.amber);
+  doc.roundedRect(M, y, contentW, headH, headH / 2).fill(headGrad);
+  const hy = y + (headH - 8.7) / 2;
+  doc.font(F.b).fontSize(7.6).fillColor('#ffffff');
+  doc.text(L.date.toUpperCase(), colDate, hy, { lineBreak: false, characterSpacing: 0.6 });
+  doc.text(L.day.toUpperCase(), colDay, hy, { lineBreak: false, characterSpacing: 0.6 });
+  doc.text(L.status.toUpperCase(), colStatus, hy, { lineBreak: false, characterSpacing: 0.6 });
+  doc.text(L.amount.toUpperCase(), amountX, hy, { width: 110, align: 'right', lineBreak: false, characterSpacing: 0.6 });
 
-    let ry = rowsTop;
-    days.forEach((d) => {
-      const key = d.status || 'none';
-      const meta = statusMeta[key] || statusMeta.none;
-      const ty = ry + (rowH - 10.4) / 2;
+  // ---- Table rows ----
+  let ry = rowsTop;
+  days.forEach((d) => {
+    const key = d.status || 'none';
+    const meta = statusMeta[key] || statusMeta.none;
+    const dateY = ry + (rowH - fsDate * 1.15) / 2;
+    const dayY = ry + (rowH - fsDay * 1.15) / 2;
+    const statusY = ry + (rowH - fsStatus * 1.15) / 2;
 
-      doc.moveTo(M, ry + rowH).lineTo(pageW - M, ry + rowH).lineWidth(0.55).strokeColor(C.line).stroke();
+    doc.moveTo(M, ry + rowH).lineTo(pageW - M, ry + rowH).lineWidth(0.55).strokeColor(C.line).stroke();
 
-      doc.font(F.b).fontSize(9).fillColor(C.ink).text(formatDate(d.date), colDate, ty, { lineBreak: false });
-      doc.font(F.r).fillColor(C.muted).text(dayName(d.date, L.days), colDay, ty, { lineBreak: false });
+    doc.font(F.b).fontSize(fsDate).fillColor(C.ink).text(formatDate(d.date), colDate, dateY, { lineBreak: false });
+    doc.font(F.r).fontSize(fsDay).fillColor(C.muted).text(dayName(d.date, L.days), colDay, dayY, { lineBreak: false });
 
-      doc.circle(colStatus - 8, ry + rowH / 2, 2.4).fill(meta.color);
-      doc.font(F.b).fontSize(8.6).fillColor(meta.color).text(meta.label, colStatus, ty + 0.3, { lineBreak: false });
+    doc.circle(colStatus - 8, ry + rowH / 2, dotR).fill(meta.color);
+    doc.font(F.b).fontSize(fsStatus).fillColor(meta.color).text(meta.label, colStatus, statusY, { lineBreak: false });
 
-      const amount = key === 'worked' ? money(report.dailySalary) : '-';
-      doc.font(key === 'worked' ? F.b : F.r).fontSize(9).fillColor(key === 'worked' ? C.ink : C.muted);
-      doc.text(amount, amountX, ty, { width: 110, align: 'right', lineBreak: false });
+    const amount = key === 'worked' ? money(report.dailySalary) : '-';
+    doc.font(key === 'worked' ? F.b : F.r).fontSize(fsDate).fillColor(key === 'worked' ? C.ink : C.muted);
+    doc.text(amount, amountX, dateY, { width: 110, align: 'right', lineBreak: false });
 
-      ry += rowH;
-    });
-  } else {
-    // ---- Compact columns: date, status, amount ----
-    const fsDate = dense ? Math.min(6.8, rowH * 0.48) : Math.min(8.4, rowH * 0.5);
-    const fsStatus = dense ? Math.min(6.2, rowH * 0.45) : Math.min(7.8, rowH * 0.45);
-    const fsAmt = dense ? Math.min(6.6, rowH * 0.47) : Math.min(8.2, rowH * 0.48);
-    const fsHead = dense ? 5.8 : 6.8;
-    const amtW = dense ? 50 : 74;
-    const dotR = dense ? Math.min(1.9, rowH * 0.16) : Math.min(2.4, rowH * 0.2);
-
-    for (let c = 0; c < cols; c += 1) {
-      const colX = M + c * (colW + colGap);
-      const statusX = colX + Math.round(colW * (dense ? 0.38 : 0.33));
-      const amtX = colX + colW - 10 - amtW;
-      const headTextY = y + (headH - fsHead * 1.15) / 2;
-
-      const colGrad = doc.linearGradient(colX, 0, colX + colW, 0).stop(0, C.orange).stop(1, C.amber);
-      doc.roundedRect(colX, y, colW, headH, headH / 2).fill(colGrad);
-      doc.font(F.b).fontSize(fsHead).fillColor('#ffffff');
-      doc.text(L.date.toUpperCase(), colX + 10, headTextY, { lineBreak: false, characterSpacing: 0.4 });
-      doc.text(L.status.toUpperCase(), statusX + 6, headTextY, { lineBreak: false, characterSpacing: 0.4 });
-      doc.text(L.amount.toUpperCase(), amtX, headTextY, { width: amtW, align: 'right', lineBreak: false, characterSpacing: 0.4 });
-
-      let ry = rowsTop;
-      for (let r = 0; r < rowsPerCol; r += 1) {
-        const idx = c * rowsPerCol + r;
-        if (idx >= count) break;
-        const d = days[idx];
-        const key = d.status || 'none';
-        const meta = statusMeta[key] || statusMeta.none;
-
-        doc.moveTo(colX, ry + rowH).lineTo(colX + colW, ry + rowH).lineWidth(0.55).strokeColor(C.line).stroke();
-
-        doc
-          .font(F.b)
-          .fontSize(fsDate)
-          .fillColor(C.ink)
-          .text(formatDate(d.date), colX + 10, ry + (rowH - fsDate * 1.15) / 2, { lineBreak: false });
-
-        doc.circle(statusX + 3, ry + rowH / 2, dotR).fill(meta.color);
-        doc
-          .font(F.b)
-          .fontSize(fsStatus)
-          .fillColor(meta.color)
-          .text(meta.label, statusX + 7, ry + (rowH - fsStatus * 1.15) / 2, { lineBreak: false });
-
-        const amount = key === 'worked' ? money(report.dailySalary) : '-';
-        doc.font(key === 'worked' ? F.b : F.r).fontSize(fsAmt).fillColor(key === 'worked' ? C.ink : C.muted);
-        doc.text(amount, amtX, ry + (rowH - fsAmt * 1.15) / 2, { width: amtW, align: 'right', lineBreak: false });
-
-        ry += rowH;
-      }
-    }
-  }
+    ry += rowH;
+  });
 
   // ---------- Bottom: note (left) + summary totals (right) ----------
   sectionLabel(L.noteTitle, leftColX, blockTop, 220, 'left');
