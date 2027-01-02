@@ -1,4 +1,4 @@
-# Netlify settings for the StaffPay frontend (Angular)
+# Netlify settings for the Util Building 2006 SRL frontend (Angular)
 
 [build]
   base = "frontend"

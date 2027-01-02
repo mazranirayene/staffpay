@@ -284,12 +284,18 @@ function generatePdf(report, lang, stream) {
     }
   }
   const brandX = M + logoBox + 14;
-  doc.font(F.b).fontSize(23).fillColor(C.ink).text('StaffPay', brandX, 34, { lineBreak: false });
+  const brandText = 'Util Building 2006 SRL';
+  const brandMaxW = bannerX - 26 - brandX;
+  let brandSize = 19;
+  doc.font(F.b).fontSize(brandSize);
+  const brandW = doc.widthOfString(brandText);
+  if (brandW > brandMaxW) brandSize = Math.max(10, brandSize * (brandMaxW / brandW));
+  doc.font(F.b).fontSize(brandSize).fillColor(C.ink).text(brandText, brandX, 42, { lineBreak: false });
   doc
     .font(F.r)
     .fontSize(8.5)
     .fillColor(C.muted)
-    .text(`${L.generatedOn}: ${new Date(report.generatedAt || Date.now()).toLocaleDateString('ro-RO')}`, brandX, 64, {
+    .text(`${L.generatedOn}: ${new Date(report.generatedAt || Date.now()).toLocaleDateString('ro-RO')}`, brandX, 62, {
       lineBreak: false,
     });
 
@@ -514,11 +520,17 @@ function generatePdf(report, lang, stream) {
     .fontSize(11.5)
     .fillColor(C.orangeText)
     .text(L.thanks, M, fy + (fh - 13.5) / 2, { lineBreak: false });
+  const footText = `${L.title}  ·  Util Building 2006 SRL`;
+  const footMaxW = pageW - M - 312;
+  let footSize = 7.6;
+  doc.font(F.r).fontSize(footSize);
+  const footW = doc.widthOfString(footText);
+  if (footW > footMaxW) footSize = Math.max(5.5, footSize * (footMaxW / footW));
   doc
     .font(F.r)
-    .fontSize(7.6)
+    .fontSize(footSize)
     .fillColor(C.muted)
-    .text(`${L.title}  ·  StaffPay`, M, pageH - 22, { width: contentW, align: 'right', lineBreak: false });
+    .text(footText, M, pageH - 22, { width: contentW, align: 'right', lineBreak: false });
 
   doc.end();
 }

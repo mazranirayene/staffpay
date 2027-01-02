@@ -196,7 +196,7 @@ exports.pdf = async (req, res, next) => {
 
     const lang = ['fr', 'en', 'ro'].includes(String(req.query.lang)) ? String(req.query.lang) : 'fr';
     const safeName = `${report.employeeName || 'employee'}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'employee';
-    const filename = `staffpay-report-${safeName}-${report.startDate}_${report.endDate}.pdf`;
+    const filename = `util-building-2006-report-${safeName}-${report.startDate}_${report.endDate}.pdf`;
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

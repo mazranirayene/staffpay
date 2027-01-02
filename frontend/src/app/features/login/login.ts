@@ -43,9 +43,9 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
       <div class="login-card">
         <section class="login-brand">
-          <img src="/logo.webp" alt="StaffPay" class="login-logo" />
+          <img src="/logo.webp" alt="Util Building 2006 SRL" class="login-logo" />
           <div>
-            <h1>StaffPay</h1>
+            <h1>Util Building 2006 SRL</h1>
             <p class="login-tagline">{{ t().login.tagline }}</p>
           </div>
           <ul class="login-features">
@@ -195,9 +195,10 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
       }
 
       .login-brand h1 {
-        font-size: 34px;
+        font-size: 27px;
         font-weight: 800;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
       }
 
       .login-tagline {
@@ -265,7 +266,7 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
         }
 
         .login-brand h1 {
-          font-size: 26px;
+          font-size: 18px;
         }
 
         .login-tagline {

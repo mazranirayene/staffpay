@@ -743,7 +743,7 @@ export class ReportDetail implements OnInit {
         }
         const disposition = res.headers.get('Content-Disposition') || '';
         const match = /filename="?([^";]+)"?/i.exec(disposition);
-        const filename = match && match[1] ? match[1] : `staffpay-report-${r.startDate}_${r.endDate}.pdf`;
+        const filename = match && match[1] ? match[1] : `util-building-2006-report-${r.startDate}_${r.endDate}.pdf`;
 
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');

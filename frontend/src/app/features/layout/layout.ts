@@ -42,9 +42,9 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
     <div class="shell">
       <aside class="sidebar" [class.open]="drawer()">
         <div class="brand">
-          <img src="/logo.webp" alt="StaffPay" class="brand-logo" />
-          <div>
-            <span class="brand-name">StaffPay</span>
+          <img src="/logo.webp" alt="Util Building 2006 SRL" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-name">Util Building 2006 SRL</span>
             <span class="brand-sub">Staff &amp; Payroll</span>
           </div>
           <button type="button" class="btn-icon sidebar-close" (click)="drawer.set(false)" aria-label="Close">
@@ -113,7 +113,7 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
           </button>
           <div class="topbar-brand">
             <img src="/logo.webp" alt="" />
-            <span>StaffPay</span>
+            <span>Util Building 2006 SRL</span>
           </div>
           <div class="topbar-right">
             <app-language-switcher />
@@ -167,12 +167,16 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
         border: 1px solid var(--border);
       }
 
+      .brand-text {
+        min-width: 0;
+      }
+
       .brand-name {
         display: block;
         font-weight: 800;
-        font-size: 18px;
+        font-size: 15px;
         letter-spacing: -0.02em;
-        line-height: 1.15;
+        line-height: 1.2;
       }
 
       .brand-sub {
@@ -361,7 +365,8 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
         align-items: center;
         gap: 8px;
         font-weight: 800;
-        font-size: 17px;
+        font-size: 14px;
+        white-space: nowrap;
       }
 
       .topbar-brand img {
@@ -432,13 +437,15 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
         }
       }
 
+      @media (max-width: 560px) {
+        .topbar-brand span {
+          display: none;
+        }
+      }
+
       @media (max-width: 430px) {
         .topbar {
           gap: 8px;
-        }
-
-        .topbar-brand span {
-          display: none;
         }
 
         .topbar-right {

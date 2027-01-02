@@ -25,7 +25,7 @@ app.use('/api/attendance', require('./routes/attendance'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/jobs', require('./routes/jobs'));
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', name: 'StaffPay API' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', name: 'Util Building 2006 SRL API' }));
 
 app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 
@@ -53,7 +53,7 @@ async function start() {
 
     // Hosting platforms (Render, etc.) need the server on 0.0.0.0. Localhost still works.
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`StaffPay API running on port ${PORT}`);
+      console.log(`Util Building 2006 SRL API running on port ${PORT}`);
     });
 
     // Automatic payment reports: the 1st (period 16 -> end of month) and the 16th (period 1 -> 15) at 00:05, server time.

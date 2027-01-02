@@ -1,6 +1,6 @@
 const fr = {
   common: {
-    appName: 'StaffPay',
+    appName: 'Util Building 2006 SRL',
     save: 'Enregistrer',
     cancel: 'Annuler',
     delete: 'Supprimer',
@@ -323,7 +323,7 @@ export type Dict = typeof fr;
 
 const en: Dict = {
   common: {
-    appName: 'StaffPay',
+    appName: 'Util Building 2006 SRL',
     save: 'Save',
     cancel: 'Cancel',
     delete: 'Delete',
@@ -644,7 +644,7 @@ const en: Dict = {
 
 const ro: Dict = {
   common: {
-    appName: 'StaffPay',
+    appName: 'Util Building 2006 SRL',
     save: 'Salvează',
     cancel: 'Anulează',
     delete: 'Șterge',
