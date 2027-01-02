@@ -35,6 +35,7 @@ const LABELS = {
     noteTitle: 'Note',
     note: 'Seuls les jours travaillés sont payés.',
     signature: "Signature de l'employeur",
+    thanks: 'Merci pour votre confiance !',
     date: 'Date',
     day: 'Jour',
     status: 'Statut',
@@ -66,6 +67,7 @@ const LABELS = {
     noteTitle: 'Note',
     note: 'Only worked days are paid.',
     signature: 'Employer signature',
+    thanks: 'Thank you for your business!',
     date: 'Date',
     day: 'Day',
     status: 'Status',
@@ -97,6 +99,7 @@ const LABELS = {
     noteTitle: 'Notă',
     note: 'Sunt plătite doar zilele lucrate.',
     signature: 'Semnătura angajatorului',
+    thanks: 'Vă mulțumim pentru încredere!',
     date: 'Data',
     day: 'Ziua',
     status: 'Status',
@@ -105,19 +108,22 @@ const LABELS = {
   },
 };
 
-// Platform palette (frontend/src/styles.css, light theme)
+// Warm palette from the reference design (orange / amber banner, cream page, white sheet).
 const C = {
-  dark: '#0b1220',
-  primary: '#0d74c4',
-  soft: '#e6f2fb',
-  ink: '#0f172a',
-  muted: '#64748b',
-  line: '#cbd5e1',
+  page: '#fdfcf9',
+  ink: '#2b313a',
+  muted: '#7c8593',
+  line: '#e8e4dc',
+  amber: '#f6b747',
+  amberSoft: '#fbe7ba',
+  orange: '#ef8b2c',
+  red: '#bf4027',
+  orangeText: '#d97a1f',
+  cream: '#fdf6e9',
   green: '#1a9e63',
-  amber: '#b7791f',
-  red: '#d43f45',
+  amberStatus: '#b7791f',
+  redStatus: '#d43f45',
   slate: '#64748b',
-  onDarkMuted: '#8ea0bd',
 };
 
 const moneyFmt = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -244,102 +250,107 @@ function generatePdf(report, lang, stream) {
   const typeLabel = report.type === 'auto' ? L.auto : L.manual;
   const refCode = report._id ? String(report._id).slice(-6).toUpperCase() : '';
 
-  // ---------- Header: navy band with diagonal orange / beige stripes ----------
-  const H = 112;
-  const BAND_H = 14;
-  const poly = (pts, color) => doc.polygon(...pts).fill(color);
-  doc.rect(0, 0, W, H).fill(C.dark);
-  poly([[0.61 * W, 0], [0.631 * W, 0], [0.451 * W, H], [0.43 * W, H]], C.soft);
-  poly([[0.545 * W, 0], [0.61 * W, 0], [0.43 * W, H], [0.365 * W, H]], C.primary);
-  poly([[0, H], [0.43 * W, H], [0.365 * W, H + BAND_H], [0, H + BAND_H]], C.primary);
-  poly([[0.43 * W, H], [0.451 * W, H], [0.386 * W, H + BAND_H], [0.365 * W, H + BAND_H]], C.soft);
+  // ---------- Page background ----------
+  doc.rect(0, 0, W, pageH).fill(C.page);
 
-  // logo tile + brand
-  const logoBox = 62;
+  // ---------- Header: brand on the left, orange capsule banner on the right ----------
+  const bannerH = 58;
+  const bannerY = 22;
+  const bannerX = W * 0.5;
+  const bannerGrad = doc.linearGradient(bannerX, 0, W, 0).stop(0, C.amber).stop(0.55, C.orange).stop(1, C.red);
+  // The capsule is wider than the page so its right end stays square at the page edge.
+  doc.roundedRect(bannerX, bannerY, W - bannerX + bannerH, bannerH, bannerH / 2).fill(bannerGrad);
+
+  const logoBox = 54;
   const logoX = M;
-  const logoY = (H - logoBox) / 2;
-  doc.roundedRect(logoX, logoY, logoBox, logoBox, 12).fill('#ffffff');
+  const logoY = 30;
   if (hasLogo) {
     try {
       const crop = logoContentBox(LOGO_PATH);
       if (crop) {
-        // Scale only the visible part of the logo to fill the tile, so the white margin stays small.
-        const pad = 5;
-        const box = logoBox - pad * 2;
-        const scale = Math.min(box / crop.w, box / crop.h);
-        const imgX = logoX + pad + (box - crop.w * scale) / 2 - crop.x * scale;
-        const imgY = logoY + pad + (box - crop.h * scale) / 2 - crop.y * scale;
+        // Scale only the visible part of the logo so it fills the box without a large white margin.
+        const scale = Math.min(logoBox / crop.w, logoBox / crop.h);
+        const imgX = logoX + (logoBox - crop.w * scale) / 2 - crop.x * scale;
+        const imgY = logoY + (logoBox - crop.h * scale) / 2 - crop.y * scale;
         doc.save();
         doc.roundedRect(logoX, logoY, logoBox, logoBox, 12).clip();
         doc.image(LOGO_PATH, imgX, imgY, { width: crop.width * scale, height: crop.height * scale });
         doc.restore();
       } else {
-        doc.image(LOGO_PATH, logoX + 6, logoY + 6, { fit: [logoBox - 12, logoBox - 12], align: 'center', valign: 'center' });
+        doc.image(LOGO_PATH, logoX, logoY, { fit: [logoBox, logoBox], align: 'center', valign: 'center' });
       }
     } catch (e) {
       // ignore logo error
     }
   }
   const brandX = M + logoBox + 14;
-  doc.font(F.b).fontSize(23).fillColor('#ffffff').text('StaffPay', brandX, 32, { lineBreak: false });
+  doc.font(F.b).fontSize(23).fillColor(C.ink).text('StaffPay', brandX, 34, { lineBreak: false });
   doc
     .font(F.r)
     .fontSize(8.5)
-    .fillColor(C.onDarkMuted)
+    .fillColor(C.muted)
     .text(`${L.generatedOn}: ${new Date(report.generatedAt || Date.now()).toLocaleDateString('ro-RO')}`, brandX, 64, {
       lineBreak: false,
     });
 
-  // title + report reference (right)
+  // Report title and reference inside the capsule banner
   const titleText = L.title.toUpperCase();
-  let titleSize = 15.5;
+  const titleMaxW = W - bannerX - 40;
+  let titleSize = 16;
   doc.font(F.b).fontSize(titleSize);
-  const maxTitleW = 0.4 * W;
-  if (doc.widthOfString(titleText) > maxTitleW) {
-    titleSize = Math.max(11.5, titleSize * (maxTitleW / doc.widthOfString(titleText)));
+  if (doc.widthOfString(titleText) > titleMaxW) {
+    titleSize = Math.max(11, titleSize * (titleMaxW / doc.widthOfString(titleText)));
   }
   doc
     .font(F.b)
     .fontSize(titleSize)
-    .fillColor(C.primary)
-    .text(titleText, M, 35, { width: contentW, align: 'right', lineBreak: false, characterSpacing: 0.5 });
+    .fillColor('#fff0e3')
+    .text(titleText, bannerX + 20, bannerY + (refCode ? 13 : 21), {
+      width: titleMaxW,
+      align: 'right',
+      lineBreak: false,
+      characterSpacing: 0.6,
+    });
   if (refCode) {
     doc
       .font(F.b)
-      .fontSize(8.2)
-      .fillColor('#ffffff')
-      .text(`${L.ref} : ${refCode}`, M, 61, { width: contentW, align: 'right', lineBreak: false, characterSpacing: 0.8 });
+      .fontSize(8)
+      .fillColor('#ffe0cc')
+      .text(`${L.ref} : ${refCode}`, bannerX + 20, bannerY + 36, {
+        width: titleMaxW,
+        align: 'right',
+        lineBreak: false,
+        characterSpacing: 0.8,
+      });
   }
 
   // ---------- Helpers ----------
-  function chip(x, yPos, text) {
-    const label = text.toUpperCase();
-    doc.font(F.b).fontSize(7.6);
-    const w = doc.widthOfString(label) + 14;
-    doc.rect(x, yPos, w, 14).fill(C.dark);
-    doc.font(F.b).fontSize(7.6).fillColor('#ffffff').text(label, x + 7, yPos + 3.6, { lineBreak: false, characterSpacing: 0.6 });
-    doc.rect(x, yPos + 14, w, 2.4).fill(C.primary);
-    return w;
+  function sectionLabel(text, x, yy, width, align) {
+    doc
+      .font(F.b)
+      .fontSize(8)
+      .fillColor(C.orangeText)
+      .text(text.toUpperCase(), x, yy, { width, align, lineBreak: false, characterSpacing: 0.7 });
   }
 
   // ---------- Employee / Period blocks ----------
   const leftColX = M;
-  const rightColX = pageW - M - 200;
-  let y = H + BAND_H + 20;
+  const rightColX = pageW - M - 210;
+  let y = 104;
 
-  chip(leftColX, y, L.employee);
-  chip(rightColX, y, L.period);
+  sectionLabel(L.employee, leftColX, y, 260, 'left');
+  sectionLabel(L.period, rightColX, y, 210, 'right');
 
-  const infoTop = y + 23;
+  const infoTop = y + 16;
   const empInfo = report.employeeInfo && typeof report.employeeInfo === 'object' ? report.employeeInfo : {};
   const nameMaxW = rightColX - 24 - leftColX;
 
   doc
     .font(F.b)
-    .fontSize(11)
+    .fontSize(13)
     .fillColor(C.ink)
     .text(report.employeeName || '-', leftColX, infoTop, { width: nameMaxW, lineBreak: false, ellipsis: true });
-  let leftEnd = infoTop + 16;
+  let leftEnd = infoTop + 19;
   const jobText = report.job || empInfo.job || '';
   if (jobText) {
     doc
@@ -366,15 +377,23 @@ function generatePdf(report, lang, stream) {
     leftEnd += 12;
   }
 
-  doc.font(F.b).fontSize(11).fillColor(C.ink).text(periodText, rightColX, infoTop, { width: 200, lineBreak: false });
-  let rightEnd = infoTop + 16;
-  doc.font(F.r).fontSize(8.4).fillColor(C.muted).text(`${L.type}: ${typeLabel}`, rightColX, rightEnd, { lineBreak: false });
+  doc
+    .font(F.b)
+    .fontSize(12)
+    .fillColor(C.ink)
+    .text(periodText, rightColX, infoTop, { width: 210, align: 'right', lineBreak: false });
+  let rightEnd = infoTop + 18;
+  doc
+    .font(F.r)
+    .fontSize(8.4)
+    .fillColor(C.muted)
+    .text(`${L.type}: ${typeLabel}`, rightColX, rightEnd, { width: 210, align: 'right', lineBreak: false });
   rightEnd += 12;
   doc
     .font(F.r)
     .fontSize(8.4)
     .fillColor(C.muted)
-    .text(`${L.dailySalary}: ${money(report.dailySalary)}`, rightColX, rightEnd, { width: 200, lineBreak: false });
+    .text(`${L.dailySalary}: ${money(report.dailySalary)}`, rightColX, rightEnd, { width: 210, align: 'right', lineBreak: false });
   rightEnd += 12;
 
   // ---------- Details table (always on one page) ----------
@@ -389,45 +408,44 @@ function generatePdf(report, lang, stream) {
   const rowsPerCol = Math.max(1, Math.ceil(count / cols));
   const colGap = compact ? 14 : 0;
   const colW = (contentW - colGap * (cols - 1)) / cols;
-  const headH = compact ? 18 : 22;
+  const headH = compact ? 17 : 20;
 
-  // Bottom area: summary lines + TOTAL bar + signature on the right, note on the left
-  const sumLineH = 13.5;
-  const totalH = 24;
-  const sigBlockH = 22;
-  const rightBlockH = sumLineH * 4 + 8 + totalH + 22 + sigBlockH;
-  const blockBottom = pageH - 50;
+  // Bottom area: note on the left, summary lines + TOTAL pill + signature on the right
+  const sumLineH = 14;
+  const totalH = 26;
+  const sigGap = 26;
+  const sigBlockH = 20;
+  const rightBlockH = sumLineH * 4 + 10 + totalH + sigGap + sigBlockH;
+  const blockBottom = pageH - 44;
   const blockTop = blockBottom - rightBlockH;
-  const tableBottom = blockTop - 14;
+  const tableBottom = blockTop - 16;
 
-  const rowsTop = y + headH + 2;
+  const rowsTop = y + headH + 4;
   const rowsAvail = Math.max(24, tableBottom - rowsTop);
-  const rowH = Math.max(6, Math.min(compact ? 20 : 22, Math.floor(rowsAvail / rowsPerCol)));
+  const rowH = Math.max(6, Math.min(compact ? 20 : 32, Math.floor(rowsAvail / rowsPerCol)));
 
-  const colDate = M + 14;
+  const colDate = M + 16;
   const colDay = M + 120;
   const colStatus = M + 262;
-  const amountX = pageW - M - 14 - 110;
+  const amountX = pageW - M - 16 - 110;
 
   const statusMeta = {
     worked: { label: L.worked, color: C.green },
-    sick: { label: L.sick, color: C.amber },
-    absent: { label: L.absent, color: C.red },
+    sick: { label: L.sick, color: C.amberStatus },
+    absent: { label: L.absent, color: C.redStatus },
     none: { label: L.none, color: C.slate },
   };
 
   if (!compact) {
     // ---- Single column (15 days or less): date, weekday, status, amount ----
-    doc.rect(M, y, contentW, headH).fill(C.primary);
+    const headGrad = doc.linearGradient(M, 0, M + contentW, 0).stop(0, C.orange).stop(1, C.amber);
+    doc.roundedRect(M, y, contentW, headH, headH / 2).fill(headGrad);
     const hy = y + (headH - 8.7) / 2;
     doc.font(F.b).fontSize(7.6).fillColor('#ffffff');
     doc.text(L.date.toUpperCase(), colDate, hy, { lineBreak: false, characterSpacing: 0.6 });
     doc.text(L.day.toUpperCase(), colDay, hy, { lineBreak: false, characterSpacing: 0.6 });
     doc.text(L.status.toUpperCase(), colStatus, hy, { lineBreak: false, characterSpacing: 0.6 });
     doc.text(L.amount.toUpperCase(), amountX, hy, { width: 110, align: 'right', lineBreak: false, characterSpacing: 0.6 });
-    [colDay - 12, colStatus - 12, amountX - 12].forEach((bx) => {
-      doc.moveTo(bx + 3, y + 4).lineTo(bx - 3, y + headH - 4).lineWidth(1.6).strokeColor('#ffffff').stroke();
-    });
 
     let ry = rowsTop;
     days.forEach((d) => {
@@ -437,8 +455,8 @@ function generatePdf(report, lang, stream) {
 
       doc.moveTo(M, ry + rowH).lineTo(pageW - M, ry + rowH).lineWidth(0.55).strokeColor(C.line).stroke();
 
-      doc.font(F.r).fontSize(9).fillColor(C.ink).text(formatDate(d.date), colDate, ty, { lineBreak: false });
-      doc.fillColor(C.muted).text(dayName(d.date, L.days), colDay, ty, { lineBreak: false });
+      doc.font(F.b).fontSize(9).fillColor(C.ink).text(formatDate(d.date), colDate, ty, { lineBreak: false });
+      doc.font(F.r).fillColor(C.muted).text(dayName(d.date, L.days), colDay, ty, { lineBreak: false });
 
       doc.circle(colStatus - 8, ry + rowH / 2, 2.4).fill(meta.color);
       doc.font(F.b).fontSize(8.6).fillColor(meta.color).text(meta.label, colStatus, ty + 0.3, { lineBreak: false });
@@ -460,18 +478,16 @@ function generatePdf(report, lang, stream) {
 
     for (let c = 0; c < cols; c += 1) {
       const colX = M + c * (colW + colGap);
-      const statusX = colX + (dense ? 43 : Math.round(colW * 0.33));
-      const amtX = colX + colW - 8 - amtW;
+      const statusX = colX + Math.round(colW * (dense ? 0.38 : 0.33));
+      const amtX = colX + colW - 10 - amtW;
       const headTextY = y + (headH - fsHead * 1.15) / 2;
 
-      doc.rect(colX, y, colW, headH).fill(C.primary);
+      const colGrad = doc.linearGradient(colX, 0, colX + colW, 0).stop(0, C.orange).stop(1, C.amber);
+      doc.roundedRect(colX, y, colW, headH, headH / 2).fill(colGrad);
       doc.font(F.b).fontSize(fsHead).fillColor('#ffffff');
-      doc.text(L.date.toUpperCase(), colX + 8, headTextY, { lineBreak: false, characterSpacing: 0.4 });
+      doc.text(L.date.toUpperCase(), colX + 10, headTextY, { lineBreak: false, characterSpacing: 0.4 });
       doc.text(L.status.toUpperCase(), statusX + 6, headTextY, { lineBreak: false, characterSpacing: 0.4 });
       doc.text(L.amount.toUpperCase(), amtX, headTextY, { width: amtW, align: 'right', lineBreak: false, characterSpacing: 0.4 });
-      [statusX - 3, amtX - 6].forEach((bx) => {
-        doc.moveTo(bx + 2.5, y + 4).lineTo(bx - 2.5, y + headH - 4).lineWidth(1.3).strokeColor('#ffffff').stroke();
-      });
 
       let ry = rowsTop;
       for (let r = 0; r < rowsPerCol; r += 1) {
@@ -484,10 +500,10 @@ function generatePdf(report, lang, stream) {
         doc.moveTo(colX, ry + rowH).lineTo(colX + colW, ry + rowH).lineWidth(0.55).strokeColor(C.line).stroke();
 
         doc
-          .font(F.r)
+          .font(F.b)
           .fontSize(fsDate)
           .fillColor(C.ink)
-          .text(formatDate(d.date), colX + 8, ry + (rowH - fsDate * 1.15) / 2, { lineBreak: false });
+          .text(formatDate(d.date), colX + 10, ry + (rowH - fsDate * 1.15) / 2, { lineBreak: false });
 
         doc.circle(statusX + 3, ry + rowH / 2, dotR).fill(meta.color);
         doc
@@ -506,8 +522,8 @@ function generatePdf(report, lang, stream) {
   }
 
   // ---------- Bottom: note (left) + summary totals (right) ----------
-  chip(leftColX, blockTop, L.noteTitle);
-  doc.font(F.r).fontSize(8.6).fillColor(C.ink).text(L.note, leftColX, blockTop + 24, { width: 250, lineBreak: true });
+  sectionLabel(L.noteTitle, leftColX, blockTop, 220, 'left');
+  doc.font(F.r).fontSize(8.6).fillColor(C.ink).text(L.note, leftColX, blockTop + 16, { width: 220, lineBreak: true });
 
   const sumRows = [
     [L.workedDays, report.workedDays],
@@ -518,12 +534,13 @@ function generatePdf(report, lang, stream) {
   let sy = blockTop;
   sumRows.forEach(([label, value]) => {
     doc.font(F.r).fontSize(8.8).fillColor(C.ink).text(label, rightColX, sy, { lineBreak: false });
-    doc.font(F.b).fontSize(8.8).fillColor(C.ink).text(String(value ?? 0), rightColX, sy, { width: 200, align: 'right', lineBreak: false });
+    doc.font(F.b).fontSize(8.8).fillColor(C.ink).text(String(value ?? 0), rightColX, sy, { width: 210, align: 'right', lineBreak: false });
     sy += sumLineH;
   });
 
-  const tY = blockTop + sumLineH * 4 + 8;
-  poly([[rightColX + 10, tY], [pageW - M, tY], [pageW - M, tY + totalH], [rightColX, tY + totalH]], C.primary);
+  const tY = blockTop + sumLineH * 4 + 10;
+  const totalGrad = doc.linearGradient(rightColX, 0, pageW - M, 0).stop(0, C.orange).stop(1, C.red);
+  doc.roundedRect(rightColX, tY, 210, totalH, totalH / 2).fill(totalGrad);
   doc
     .font(F.b)
     .fontSize(9.6)
@@ -533,38 +550,28 @@ function generatePdf(report, lang, stream) {
     .font(F.b)
     .fontSize(12)
     .fillColor('#ffffff')
-    .text(money(report.totalSalary), rightColX, tY + (totalH - 13.8) / 2, { width: 192, align: 'right', lineBreak: false });
+    .text(money(report.totalSalary), rightColX, tY + (totalH - 13.8) / 2, { width: 194, align: 'right', lineBreak: false });
 
-  const sY = tY + totalH + 22;
-  const sigW = 150;
+  const sY = tY + totalH + sigGap;
+  const sigW = 160;
   const sigX = pageW - M - sigW;
   doc.moveTo(sigX, sY).lineTo(pageW - M, sY).lineWidth(0.8).strokeColor(C.ink).stroke();
   doc.font(F.r).fontSize(7.6).fillColor(C.muted).text(L.signature, sigX, sY + 6, { width: sigW, align: 'center', lineBreak: false });
 
-  // ---------- Footer on every page ----------
-  const range = doc.bufferedPageRange();
-  const oldBottom = doc.page.margins.bottom;
-  for (let i = range.start; i < range.start + range.count; i += 1) {
-    doc.switchToPage(i);
-    doc.page.margins.bottom = 0;
-
-    const fy = pageH - 20;
-    poly([[0, fy], [0.6 * pageW, fy], [0.56 * pageW, pageH], [0, pageH]], C.primary);
-    poly([[0.6 * pageW, fy], [pageW, fy], [pageW, pageH], [0.56 * pageW, pageH]], C.dark);
-
-    doc
-      .font(F.r)
-      .fontSize(7.6)
-      .fillColor(C.muted)
-      .text(`StaffPay  ·  ${L.title}`, M, pageH - 38, { lineBreak: false });
-    doc
-      .font(F.b)
-      .fontSize(7.6)
-      .fillColor(C.muted)
-      .text(`${L.page} ${i + 1} / ${range.count}`, M, pageH - 38, { width: contentW, align: 'right', lineBreak: false });
-
-    doc.page.margins.bottom = oldBottom;
-  }
+  // ---------- Footer: cream band on the bottom-left, report name on the right ----------
+  const fh = 34;
+  const fy = pageH - fh;
+  doc.roundedRect(-fh, fy, 300 + fh, fh, fh / 2).fill(C.amberSoft);
+  doc
+    .font(F.b)
+    .fontSize(11.5)
+    .fillColor(C.orangeText)
+    .text(L.thanks, M, fy + (fh - 13.5) / 2, { lineBreak: false });
+  doc
+    .font(F.r)
+    .fontSize(7.6)
+    .fillColor(C.muted)
+    .text(`${L.title}  ·  StaffPay`, M, pageH - 22, { width: contentW, align: 'right', lineBreak: false });
 
   doc.end();
 }
