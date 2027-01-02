@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   LucideBriefcase,
   LucideCheck,
@@ -19,6 +20,7 @@ import { getErrorCode, getErrorMessage } from '../../core/http-error';
 @Component({
   selector: 'app-jobs',
   imports: [
+    FormsModule,
     LucideBriefcase,
     LucideCheck,
     LucideCircleAlert,
