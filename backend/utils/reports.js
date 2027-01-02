@@ -44,7 +44,16 @@ async function computeReportData(employee, startDate, endDate) {
 async function generateReport(employee, startDate, endDate, type = 'auto') {
   const existing = await PaymentReport.findOne({ employee: employee._id, startDate, endDate });
   if (existing) {
-    return { report: existing, created: false, skipped: false, existed: true };
+    // Recalculate the existing report with the current attendance data.
+    const data = await computeReportData(employee, startDate, endDate);
+    existing.set({
+      employeeName: `${employee.firstName} ${employee.lastName}`,
+      job: employee.job || '',
+      ...data,
+      generatedAt: new Date(),
+    });
+    await existing.save();
+    return { report: existing, created: false, skipped: false, existed: true, updated: true };
   }
 
   const data = await computeReportData(employee, startDate, endDate);
